@@ -10,14 +10,18 @@ from loguru import logger
 ### CODE FOR DEBUGGING IS AT THE BOTTOM ###
 
 class PlateMapping:
-    def __init__(self, video_path):
+    def __init__(self, video_path, video_view):
+        # video_view is the "front", "side", or "top", default is front view
         self.video_path = video_path
-        self.CreateTransformationMatrix()
+        self.video_view = video_view
+        self.CreateTransformationMatrix(video_view)
         
-    def find_corners(self, debug=False):
+    def find_corners(self, debug=True):
         """
         Analyzes video and returns the average corner placement of forceplates.
         """
+        view = self.video_view
+        
         cap = cv.VideoCapture(self.video_path)
         
         if cap.get(cv.CAP_PROP_FRAME_COUNT) < 200:
@@ -25,11 +29,14 @@ class PlateMapping:
             cap.release()
             return None
             
-        # Order: bottom left, top left, top right, bottom right
+        # Order: top left, top right, bottom right, bottom left
         corners = np.zeros((4, 2), dtype=np.float32)
-            
+           
         x_cutoff = 400
-        y_cutoff = 700
+        y_cutoff = 700 
+        if view == "top":
+            x_cutoff = 300
+            y_cutoff = 100
         
         low_yellow = np.array([23, 50, 80])
         high_yellow = np.array([50, 255, 255])
@@ -43,8 +50,14 @@ class PlateMapping:
                 break
 
             ###                Crop the frame                      ###
-            frame = frame[y_cutoff:, x_cutoff:]
-            frame = frame[:300, :1000]
+            if view == "front":
+                frame = frame[y_cutoff:, x_cutoff:]
+                frame = frame[:300, :1000]
+            if view == "top":
+                frame = frame[y_cutoff:, x_cutoff:]
+                frame = frame[:1500, :1500]
+            # if view == "side":
+            #     ;
 
             ###       Filtering frame to make border obvious       ###
             # Change to HSV
@@ -69,7 +82,15 @@ class PlateMapping:
             if len(frame_corners) == 4:
                 good_frames += 1
                 frame_corners = frame_corners.reshape(-1, 2)
-                frame_corners = sorted(frame_corners, key=lambda x: x[0])
+                
+                # sorting corners in clockwise order
+                # take the center of all corners, figure out angle to every corner
+                # based off angles, order in clockwise order
+                center_of_corners = frame_corners.mean(axis = 0)
+                angles = np.arctan2(frame_corners[:, 1] - center_of_corners[1], frame_corners[:, 0] - center_of_corners[0])
+                frame_corners = frame_corners[np.argsort(angles)]
+                
+                
                 frame_corners = np.array(frame_corners) + [x_cutoff, y_cutoff]
                 corners += frame_corners
             
@@ -102,7 +123,7 @@ class PlateMapping:
         return corners
 
 
-    def CreateTransformationMatrix(self):
+    def CreateTransformationMatrix(self, video_view):
         """
         With real life points and screen pixels, create the transformation matrix.
         """
@@ -117,12 +138,15 @@ class PlateMapping:
         forceplate_x = 0.902
         forceplate_y = 0.300
         
+        # if video_view == "side":
+        #     ;
+        
         # Order: BL TL TR BR
         forceplate_on_screen = self.find_corners()
-        forceplate_real_life = np.float32([[-forceplate_x, -forceplate_y],
-                                           [-forceplate_x, forceplate_y],
+        forceplate_real_life = np.float32([[-forceplate_x, forceplate_y],
                                            [forceplate_x, forceplate_y],
-                                           [forceplate_x, -forceplate_y]])
+                                           [forceplate_x, -forceplate_y],
+                                           [-forceplate_x, -forceplate_y]])
         
         matrix = cv.getPerspectiveTransform(forceplate_real_life, forceplate_on_screen)
         
@@ -151,7 +175,7 @@ class PlateMapping:
 # For debugging
 if __name__ == "__main__":
     video_path = r"C:\Users\thelo\Downloads\Misc\testrun1.MP4"  # set to path in laptop
-    detector = PlateMapping(video_path)
+    detector = PlateMapping(video_path, "top")
     actual_corners = detector.find_corners(debug=True)
     test_points = [
         [0, 0]
@@ -160,23 +184,23 @@ if __name__ == "__main__":
     
     ### ALL OF THIS CODE IS FOR DEBUGGING PURPOSES ONLY
     
-    # cap = cv.VideoCapture(video_path)
-    # ret, mask = cap.read()
+    cap = cv.VideoCapture(video_path)
+    ret, mask = cap.read()
     
-    # mask = cv.cvtColor(mask, cv.COLOR_BGR2HSV)
-    # low_yellow = np.array([23, 50, 80])
-    # high_yellow = np.array([50, 255, 255])
-    # mask = cv.inRange(mask, low_yellow, high_yellow)
-    # mask_debug = mask
-    # mask_debug = cv.cvtColor(mask, cv.COLOR_GRAY2BGR)
+    mask = cv.cvtColor(mask, cv.COLOR_BGR2HSV)
+    low_yellow = np.array([23, 50, 80])
+    high_yellow = np.array([50, 255, 255])
+    mask = cv.inRange(mask, low_yellow, high_yellow)
+    mask_debug = mask
+    mask_debug = cv.cvtColor(mask, cv.COLOR_GRAY2BGR)
 
-    # for cx, cy in predicted_corners:
-    #     cv.circle(mask_debug, (int(cx), int(cy)), 8, (255, 255, 0), -1)
-    # cv.namedWindow("debug", cv.WINDOW_NORMAL)
-    # cv.resizeWindow("debug", 800, int(800 * mask_debug.shape[0] / mask_debug.shape[1]))
-    # cv.imshow("debug", mask_debug)
-    # cv.waitKey(0)
-    # cv.destroyWindow("debug")
+    for cx, cy in predicted_corners:
+        cv.circle(mask_debug, (int(cx), int(cy)), 8, (255, 255, 0), -1)
+    cv.namedWindow("debug", cv.WINDOW_NORMAL)
+    cv.resizeWindow("debug", 800, int(800 * mask_debug.shape[0] / mask_debug.shape[1]))
+    cv.imshow("debug", mask_debug)
+    cv.waitKey(0)
+    cv.destroyWindow("debug")
     
     logger.info(f"actual: {actual_corners}")
     logger.info(f"predicted: {predicted_corners}")

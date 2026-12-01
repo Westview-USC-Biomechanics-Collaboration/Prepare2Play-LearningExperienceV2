@@ -10,7 +10,6 @@ from matplotlib import pyplot as plt
 from scipy import signal
 from scipy.stats import cumfreq
 from scipy import ndimage, datasets
-import util
 
 
 class VectorOverlay:

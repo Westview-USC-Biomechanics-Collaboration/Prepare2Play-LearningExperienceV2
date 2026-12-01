@@ -15,29 +15,30 @@ class VectorOverlay:
     fps_annotated = 120
     force_scaling = 0.8
 
-    def __init__(self, video_path):
+    def __init__(self, video_path, plate_mapping):
+        self.plate_mapping = plate_mapping
         video = cv2.VideoCapture(video_path)
         self.frame_height = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.frame_width = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
         video.release()
-    def matrix_transformation(self, pointx, pointy, view):
-        #something something
-        point_x_transformed = 5 * pointx
+        
+    def matrix_transformation(self, pointx, pointy, force_plate):
+        #Uses the plate mapping to turn the pressure point (meters) into screen pixels
+        point_x_transformed, point_y_transformed = self.plate_mapping.ConvertPressurePointToScreenCoord([[pointx, pointy]], force_plate)[0]
 
-        point_y_transformed = 5 * pointy
-
-        #This is random made up stuff for real function
-
-        return point_x_transformed, point_y_transformed
+        return int(point_x_transformed), int(point_y_transformed)
         
 
-    frame_width = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
-    frame_height = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    def draw_vectors_on_video(self, df_aligned_and_scaled, video, view):
-       
+    def draw_vectors_on_video(self, df_aligned_and_scaled, video, view, output_path):
+        #Video that the frames with vectors get saved to
+        writer = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), self.fps_annotated, (self.frame_width, self.frame_height))
+        #Skip force rows from before the video starts or with missing force values
+        df_aligned_and_scaled = df_aligned_and_scaled[df_aligned_and_scaled['FrameNumber'] >= 0]
+        df_aligned_and_scaled = df_aligned_and_scaled.dropna(subset=[c for c in df_aligned_and_scaled.columns if c.startswith(('FP1_', 'FP2_'))])
+
         for index, row in df_aligned_and_scaled.iterrows():
 
-            video.set(cv2.CAP_PROP_POS_FRAMES, index)
+            video.set(cv2.CAP_PROP_POS_FRAMES, int(row['FrameNumber']))
             ret, frame = video.read()
             if not ret:
                 break
@@ -45,45 +46,48 @@ class VectorOverlay:
             #Sets start and end points for the vectors based on the force data in the dataframe
             if view.lower() == "long": 
                 #Fx is the point of pressure in the x direction, Fy is the point of pressure in the y direction
-                start_vector_x_fp1, start_vector_y_fp1 = self.matrix_transformation([int(row['FP1_Az'])], [int(row['FP1_Ay'])], view)
+                start_vector_x_fp1, start_vector_y_fp1 = self.matrix_transformation(row['FP1_Ax'], row['FP1_Ay'], 1)
             
                 #Fx is the magnitude and direction of the force vector in the x direction, Fy is the magnitude and direction of the force vector in the y direction
                 #FP1_Ax -> pressure point,  FP1_Fx -> Magnitude+Direction
-                end_vector_x_fp1 = [start_vector_x_fp1 + int(row['FP1_Fz'])]
+                end_vector_x_fp1 = start_vector_x_fp1 + int(row['FP1_Fy'])
 
-                end_vector_y_fp1 = [start_vector_y_fp1 + int(row['FP1_Fy'])]
+                end_vector_y_fp1 = start_vector_y_fp1 + int(row['FP1_Fz'])
 
-                start_vector_x_fp2, start_vector_y_fp2 = self.matrix_transformation([int(row['FP2_Az'])], [int(row['FP2_Ay'])], view)
+                start_vector_x_fp2, start_vector_y_fp2 = self.matrix_transformation(row['FP2_Ax'], row['FP2_Ay'], 2)
 
-                end_vector_x_fp2 = [start_vector_x_fp2 + int(row['FP2_Fz'])]
+                end_vector_x_fp2 = start_vector_x_fp2 + int(row['FP2_Fy'])
 
-                end_vector_y_fp2 = [start_vector_y_fp2 + int(row['FP2_Fy'])]
+                end_vector_y_fp2 = start_vector_y_fp2 + int(row['FP2_Fz'])
             elif view.lower() == "top":
-                start_vector_x_fp1, start_vector_y_fp1 = self.matrix_transformation([int(row['FP1_Ax'])], [int(row['FP1_Ay'])], view)
+                start_vector_x_fp1, start_vector_y_fp1 = self.matrix_transformation(row['FP1_Ax'], row['FP1_Ay'], 1)
 
-                end_vector_x_fp1 = [start_vector_x_fp1 + int(row['FP1_Fx'])]
+                end_vector_x_fp1 = start_vector_x_fp1 + int(row['FP1_Fx'])
 
-                end_vector_y_fp1 = [start_vector_y_fp1 + int(row['FP1_Fy'])]
+                end_vector_y_fp1 = start_vector_y_fp1 + int(row['FP1_Fy'])
 
-                start_vector_x_fp2, start_vector_y_fp2 = self.matrix_transformation([int(row['FP2_Ax'])], [int(row['FP2_Ay'])], view)
+                start_vector_x_fp2, start_vector_y_fp2 = self.matrix_transformation(row['FP2_Ax'], row['FP2_Ay'], 2)
 
-                end_vector_x_fp2 = [start_vector_x_fp2 + int(row['FP2_Fx'])]
+                end_vector_x_fp2 = start_vector_x_fp2 + int(row['FP2_Fx'])
 
-                end_vector_y_fp2 = [start_vector_y_fp2 + int(row['FP2_Fy'])]
+                end_vector_y_fp2 = start_vector_y_fp2 + int(row['FP2_Fy'])
             elif view.lower() == "short":
-                start_vector_x_fp1, start_vector_y_fp1 = self.matrix_transformation([int(row['FP1_Ax'])], [int(row['FP1_Az'])], view)
+                start_vector_x_fp1, start_vector_y_fp1 = self.matrix_transformation(row['FP1_Ax'], row['FP1_Ay'], 1)
             
-                end_vector_x_fp1 = [start_vector_x_fp1 + int(row['FP1_Fx'])]
+                end_vector_x_fp1 = start_vector_x_fp1 + int(row['FP1_Fx'])
 
-                end_vector_y_fp1 = [start_vector_y_fp1 + int(row['FP1_Fz'])]
+                end_vector_y_fp1 = start_vector_y_fp1 + int(row['FP1_Fz'])
 
-                start_vector_x_fp2, start_vector_y_fp2 = self.matrix_transformation([int(row['FP2_Ax'])], [int(row['FP2_Az'])], view)
+                start_vector_x_fp2, start_vector_y_fp2 = self.matrix_transformation(row['FP2_Ax'], row['FP2_Ay'], 2)
 
-                end_vector_x_fp2 = [start_vector_x_fp2 + int(row['FP2_Fx'])]
+                end_vector_x_fp2 = start_vector_x_fp2 + int(row['FP2_Fx'])
 
-                end_vector_y_fp2 = [start_vector_y_fp2 + int(row['FP2_Fz'])]
+                end_vector_y_fp2 = start_vector_y_fp2 + int(row['FP2_Fz'])
             else:
                 raise ValueError(f"Unknown view: {view!r}")
 
             cv2.arrowedLine(frame, (start_vector_x_fp1, start_vector_y_fp1), (end_vector_x_fp1, end_vector_y_fp1), (0, 255, 0), 2)
             cv2.arrowedLine(frame, (start_vector_x_fp2, start_vector_y_fp2), (end_vector_x_fp2, end_vector_y_fp2), (0, 0, 255), 2)
+            writer.write(frame)
+
+        writer.release()

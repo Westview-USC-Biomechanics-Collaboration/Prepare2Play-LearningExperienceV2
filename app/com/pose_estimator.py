@@ -1,5 +1,5 @@
 # Local Modules
-import util
+from .. import util
 
 from loguru import logger
 import cv2
@@ -15,7 +15,7 @@ PoseLandmarkerOptions = mp.tasks.vision.PoseLandmarkerOptions
 VisionRunningMode = mp.tasks.vision.RunningMode
 
 options = PoseLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path=config.model_path),
+    base_options=BaseOptions(model_asset_path=config['model_path']),
     running_mode=VisionRunningMode.VIDEO,
     num_poses=1)
 
@@ -48,7 +48,9 @@ def estimate_pose(video_path: str):
         logger.error(f"Error in processing pose: {repr(e)}")
     
     finally:
-        cap.release() 
+        cap.release()
+
+    return results
 
 
 

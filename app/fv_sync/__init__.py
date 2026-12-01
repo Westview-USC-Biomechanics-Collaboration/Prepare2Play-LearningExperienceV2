@@ -169,7 +169,7 @@ def sync(view: str, parent_path: str, video_file: str, force_file: str,
         df_frames = swap_force_plates(df_frames)
         df_full = swap_force_plates(df_full)
 
-    return lag, df_frames, df_full
+    return lag, df_frames, df_full, r
 
 
 def sync_led(self, view, parent_path, video_file, force_file, show_mask=False):
@@ -178,7 +178,7 @@ def sync_led(self, view, parent_path, video_file, force_file, show_mask=False):
     video_path = os.path.abspath(os.path.join(parent_path, video_file))
     led_center = getattr(state, 'manual_led_centers', {}).get(video_path) if state is not None else None
     #Run the sync for this view
-    lag, df_frames, df_full = sync(view, parent_path, video_file, force_file,
+    lag, df_frames, df_full, _ = sync(view, parent_path, video_file, force_file,
                                    led_center, show_mask)
     #Save the full force data on the app state if it has one
     if hasattr(self, 'state'):

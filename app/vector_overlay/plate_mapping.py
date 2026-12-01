@@ -8,8 +8,8 @@ import numpy as np
 from loguru import logger
 
 class PlateMapping:
-    def __init__(self, video_path, video_view="front"):
-        # video_view is the "front", "side_a", "side_b", or "top", default is front view
+    def __init__(self, video_path, video_view="Long View"):
+        # video_view is the fv_sync view name: "Long View", "Top View", "Side1 View", or "Side2 View"
         self.video_path = video_path
         self.video_view = video_view
         self.CreateTransformationMatrix()
@@ -29,13 +29,13 @@ class PlateMapping:
         corners = np.zeros((4, 2), dtype=np.float32)
            
         # Setting up frame cropping dimensions
-        if view == "front":
+        if view == "Long View":
             x_cutoff = 400
             y_cutoff = 700
-        if view == "top":
+        if view == "Top View":
             x_cutoff = 300
             y_cutoff = 100
-        if view == "side_a" or view == "side_b":
+        if view == "Side1 View" or view == "Side2 View":
             x_cutoff = 0
             y_cutoff = 0
         
@@ -53,13 +53,13 @@ class PlateMapping:
                 break
 
             # Cropping the frame (faster processing and removes noise)
-            if view == "front":
+            if view == "Long View":
                 frame = frame[y_cutoff:, x_cutoff:]
                 frame = frame[:300, :1000]
-            if view == "top":
+            if view == "Top View":
                 frame = frame[y_cutoff:, x_cutoff:]
                 frame = frame[:1500, :1500]
-            if view == "side_a" or view == "side_b":
+            if view == "Side1 View" or view == "Side2 View":
                 frame = frame[y_cutoff:, x_cutoff:]
                 frame = frame[:10000, :10000]
 
@@ -138,19 +138,21 @@ class PlateMapping:
         
         # Getting the Corners
         forceplate_on_screen = self.find_corners()
-        
+        if forceplate_on_screen is None:
+            raise ValueError(f"Force plate corners not found in {self.video_path} ({view} view)")
+
         # Assuming side_a looks like (and side_b is 2 then 1)
         #     forceplate 1
         #
         #     forceplate 2
         
-        if view == "side_a":
+        if view == "Side1 View":
             # Order: BottomLeft, TopLeft, TopRight, BottomRight
             forceplate_real_life = np.float32([[-forceplate_x, -forceplate_y],
                                                 [-forceplate_x, forceplate_y],
                                                 [forceplate_x, forceplate_y],
                                                 [forceplate_x, -forceplate_y],])
-        elif view == "side_b":
+        elif view == "Side2 View":
             # Order: TopRight, BottomRight, BottomLeft, TopLeft
             forceplate_real_life = np.float32([[forceplate_x, forceplate_y],
                                                 [forceplate_x, -forceplate_y],
@@ -192,7 +194,7 @@ class PlateMapping:
 # For debugging
 if __name__ == "__main__":
     video_path = r"C:\Users\thelo\Downloads\Misc\testrun1.MP4"  # set to video path in laptop
-    detector = PlateMapping(video_path, "top")
+    detector = PlateMapping(video_path, "Top View")
     actual_corners = detector.corners
     test_points = [
         [0, 0]

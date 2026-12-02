@@ -95,16 +95,16 @@ class LongViewVectorOverlay(VectorOverlay):
             start_vector_z_fp1, start_vector_y_fp1 = self.matrix_transformation_long([int(row['Fp1_Fz'])], [int(row['Fp1_Fy'])])
 
             #Ax is the magnitude and direction of the force vector in the x direction, Ay is the magnitude and direction of the force vector in the y direction
-            end_vector_z_fp1 = [start_vector_z_fp1 + int(row['FP1_Az'])]
+            end_vector_z_fp1 = [start_vector_z_fp1 - int(row['FP1_Az'])]
 
-            end_vector_y_fp1 = [start_vector_y_fp1 + int(row['FP1_Ay'])]
+            end_vector_y_fp1 = [start_vector_y_fp1 - int(row['FP1_Ay'])]
 
             start_vector_z_fp2, start_vector_y_fp2 = self.matrix_transformation_long([int(row['Fp2_Fz'])], [int(row['Fp2_Fy'])])
 
 
-            end_vector_z_fp2 = [start_vector_z_fp2 + int(row['FP2_Az'])]
+            end_vector_z_fp2 = [start_vector_z_fp2 - int(row['FP2_Az'])]
 
-            end_vector_y_fp2 = [start_vector_y_fp2 + int(row['FP2_Ay'])]
+            end_vector_y_fp2 = [start_vector_y_fp2 - int(row['FP2_Ay'])]
 
             cv2.arrowedLine(frame, (start_vector_z_fp1, start_vector_y_fp1), (end_vector_z_fp1, end_vector_y_fp1), (0, 255, 0), 2)
             cv2.arrowedLine(frame, (start_vector_z_fp2, start_vector_y_fp2), (end_vector_z_fp2, end_vector_y_fp2), (0, 0, 255), 2)

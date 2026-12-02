@@ -175,13 +175,14 @@ class PlateMapping:
         With which forceplate and the list of pressure_points, return a list of screen coordinates
         """
         
-        pressure_points = np.array(pressure_points, dtype=np.float32).reshape(-1, 1, 2)
-        
+        # pressure_points are the plate's own (Ax, Ay). The plates are mounted with their y axis
+        # along the long side, so world (x, y) in the diagram above is (Ay, Ax).
+        # Checked against foot positions in FBJ_MC_long04 (Long view)
+        pressure_points = np.array(pressure_points, dtype=np.float32).reshape(-1, 2)[:, ::-1]
+
         # **Look at diagram above to see which forceplate is forceplate 1 and 2
-        if force_plate == 1:
-            pressure_points += np.array([-0.451, 0])
-        else:
-            pressure_points += np.array([+0.451, 0])
+        offset = -0.451 if force_plate == 1 else 0.451
+        pressure_points = (pressure_points + [offset, 0]).astype(np.float32).reshape(-1, 1, 2)
             
         # Use transformation matrix to convert pressure points to screen pixel coords
         screen_pts = cv.perspectiveTransform(pressure_points, self.matrix)

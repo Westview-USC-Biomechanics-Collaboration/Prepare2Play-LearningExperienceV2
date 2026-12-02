@@ -77,8 +77,8 @@ class LEDDetectionLong(LEDConfig):
 
 class LEDDetectionTop(LEDConfig):
     view_name = "Top"
-    led_crop_x1, led_crop_y1 = 850, 950
-    led_crop_x2, led_crop_y2 = 1050, 1080
+    led_crop_x1, led_crop_y1 = 850, 600
+    led_crop_x2, led_crop_y2 = 1050, 780
     swap_plate = False
 
 
@@ -91,9 +91,10 @@ class LEDDetectionSide1(LEDConfig):
 
 class LEDDetectionSide2(LEDConfig):
     view_name = "Side2"           # LED on the right
-    led_crop_x1, led_crop_y1 = 1280, 360
-    led_crop_x2, led_crop_y2 = 1920, 720
-    swap_plate = True
+    led_crop_x1, led_crop_y1 = 1280, 720
+    led_crop_x2, led_crop_y2 = 1920, 1000
+    # PlateMapping's Side2 corner order already puts plate 1 nearest the camera, swapping again flips it back
+    swap_plate = False
 
 
 view_map = {

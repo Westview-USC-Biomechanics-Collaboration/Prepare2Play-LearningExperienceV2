@@ -1,19 +1,39 @@
-import argparse
+import os
 
 from app.fv_sync import view_map
 from app.main import run
 
 
+def clean_path(text):
+    #Dragging a file into the terminal wraps it in quotes or escapes the spaces
+    return os.path.expanduser(text.strip().strip("'\"").replace("\\ ", " "))
+
+
+def ask_view():
+    views = {name.lower(): name for name in view_map}
+    while True:
+        answer = input(f"Which view is it? {list(view_map)} (shortA = Side2): ").strip().lower()
+        if answer in views:
+            return views[answer]
+        print(f"  {answer!r} isn't a view, type one of {list(view_map)}")
+
+
+def ask_file(prompt):
+    while True:
+        path = clean_path(input(prompt))
+        if os.path.isfile(path):
+            return path
+        print(f"  No file at {path!r}, try again (you can drag the file into the terminal)")
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Draw force plate vectors on a video.")
-    parser.add_argument("view", choices=list(view_map))
-    parser.add_argument("video", help="path to the video")
-    parser.add_argument("force", help="path to the force plate .txt file")
-    parser.add_argument("-o", "--output", help="output video path (default: <video>_vectors.mp4)")
-    parser.add_argument("--manual-led", action="store_true",
-                        help="ck the LED yourself instead of auto detecting it")
-    args = parser.parse_args()
-    run(args.view, args.video, args.force, args.output, args.manual_led)
+    view = ask_view()
+    video = ask_file("Video file path: ")
+    force = ask_file("Force plate .txt file path: ")
+    default_output = f"{os.path.splitext(os.path.abspath(video))[0]}_vectors.mp4"
+    output = clean_path(input(f"Output video path (Enter for {default_output}): ")) or None
+    manual_led = input("Pick the LED by hand instead of auto detecting it? [y/N]: ").strip().lower() in ("y", "yes")
+    run(view, video, force, output, manual_led)
 
 
 if __name__ == "__main__":

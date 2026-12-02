@@ -11,7 +11,7 @@ def main():
     parser.add_argument("force", help="path to the force plate .txt file")
     parser.add_argument("-o", "--output", help="output video path (default: <video>_vectors.mp4)")
     parser.add_argument("--manual-led", action="store_true",
-                        help="click the LED yourself instead of auto detecting it")
+                        help="ck the LED yourself instead of auto detecting it")
     args = parser.parse_args()
     run(args.view, args.video, args.force, args.output, args.manual_led)
 

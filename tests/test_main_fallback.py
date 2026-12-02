@@ -28,7 +28,7 @@ def run_with(r_values):
 
     pipeline.sync, pipeline.pick_led_center, pipeline.PlateMapping = fake_sync, fake_pick, stop
     try:
-        pipeline.run("Top View", "trial1.mp4", "trial1.txt")
+        pipeline.run("Top", "trial1.mp4", "trial1.txt")
     except Stop:
         pass
     return calls

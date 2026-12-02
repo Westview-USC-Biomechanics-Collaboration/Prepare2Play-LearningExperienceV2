@@ -35,7 +35,7 @@ def main():
         make_video(video_path)
 
         # Center of plate 1 is a quarter of the way across the outline
-        mapping = PlateMapping(video_path, "Top View")
+        mapping = PlateMapping(video_path, "Top")
         cx, cy = mapping.ConvertPressurePointToScreenCoord([[0, 0]], 1)[0]
         assert abs(cx - 725) <= 5 and abs(cy - 450) <= 5, (cx, cy)
 
@@ -50,7 +50,7 @@ def main():
         assert scaled['FP1_Fx'].iloc[0] == int(1080 * 0.8) / 10
 
         video = cv2.VideoCapture(video_path)
-        VectorOverlay(video_path, mapping).draw_vectors_on_video(scaled, video, "Top View", output_path)
+        VectorOverlay(video_path, mapping).draw_vectors_on_video(scaled, video, "Top", output_path)
         video.release()
 
         # Only frame 5 is written, frame 6 has a missing value

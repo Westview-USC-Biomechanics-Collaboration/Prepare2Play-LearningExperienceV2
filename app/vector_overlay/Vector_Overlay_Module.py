@@ -108,6 +108,18 @@ class LongViewVectorOverlay(VectorOverlay):
     # Start Point + vector direction & magnitude = End Point
     # Draws vectors using cv2
     def draw_vectors_on_video(self, df_aligned_and_scaled, video):
+        
+        axes = screen_axes.get(view.lower())
+        if axes is None:
+            raise ValueError(f"Unknown view: {view!r}, expected one of {list(screen_axes)}")
+        (col_x, sign_x), (col_y, sign_y) = axes
+
+        #Video that the frames with vectors get saved to
+        writer = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), self.fps_annotated, (self.frame_width, self.frame_height))
+        #Skip force rows from before the video starts or with missing force values
+        df_aligned_and_scaled = df_aligned_and_scaled[df_aligned_and_scaled['FrameNumber'] >= 0]
+        df_aligned_and_scaled = df_aligned_and_scaled.dropna(subset=[c for c in df_aligned_and_scaled.columns if c.startswith(('FP1_', 'FP2_'))])
+        
         for index, row in df_aligned_and_scaled.iterrows():
 
             video.set(cv2.CAP_PROP_POS_FRAMES, index)
@@ -136,6 +148,7 @@ class LongViewVectorOverlay(VectorOverlay):
             cv2.arrowedLine(frame, (start_vector_z_fp2, start_vector_y_fp2), (end_vector_z_fp2, end_vector_y_fp2), (0, 0, 255), 2)
 
 class ShortAViewVectorOverlay(VectorOverlay):
+    
     def __init__(self, frame_height, force_scaling):
         self.frame_height = frame_height
         self.force_scaling = force_scaling
@@ -143,6 +156,18 @@ class ShortAViewVectorOverlay(VectorOverlay):
         self.video = cv2.VideoCapture()
         self.store_frame_data()
     def draw_vectors_on_video(self, df_aligned_and_scaled, video):
+
+        axes = screen_axes.get(view.lower())
+        if axes is None:
+            raise ValueError(f"Unknown view: {view!r}, expected one of {list(screen_axes)}")
+        (col_x, sign_x), (col_y, sign_y) = axes
+
+        #Video that the frames with vectors get saved to
+        writer = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), self.fps_annotated, (self.frame_width, self.frame_height))
+        #Skip force rows from before the video starts or with missing force values
+        df_aligned_and_scaled = df_aligned_and_scaled[df_aligned_and_scaled['FrameNumber'] >= 0]
+        df_aligned_and_scaled = df_aligned_and_scaled.dropna(subset=[c for c in df_aligned_and_scaled.columns if c.startswith(('FP1_', 'FP2_'))])
+        
         for index, row in df_aligned_and_scaled.iterrows():
             video.set(cv2.CAP_PROP_POS_FRAMES, index)
             ret, frame = video.read()
@@ -179,6 +204,18 @@ class ShortBViewVectorOverlay(VectorOverlay):
         self.video = cv2.VideoCapture()
         self.store_frame_data()
     def draw_vectors_on_video(self, df_aligned_and_scaled, video):
+
+        axes = screen_axes.get(view.lower())
+        if axes is None:
+            raise ValueError(f"Unknown view: {view!r}, expected one of {list(screen_axes)}")
+        (col_x, sign_x), (col_y, sign_y) = axes
+
+        #Video that the frames with vectors get saved to
+        writer = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), self.fps_annotated, (self.frame_width, self.frame_height))
+        #Skip force rows from before the video starts or with missing force values
+        df_aligned_and_scaled = df_aligned_and_scaled[df_aligned_and_scaled['FrameNumber'] >= 0]
+        df_aligned_and_scaled = df_aligned_and_scaled.dropna(subset=[c for c in df_aligned_and_scaled.columns if c.startswith(('FP1_', 'FP2_'))])
+        
         for index, row in df_aligned_and_scaled.iterrows():
             video.set(cv2.CAP_PROP_POS_FRAMES, index)
             ret, frame = video.read()
@@ -217,6 +254,18 @@ class TopViewVectorOverlay(VectorOverlay):
         self.video = cv2.VideoCapture()
         self.store_frame_data()
     def draw_vectors_on_video(self, df_aligned_and_scaled, video):
+
+        axes = screen_axes.get(view.lower())
+        if axes is None:
+            raise ValueError(f"Unknown view: {view!r}, expected one of {list(screen_axes)}")
+        (col_x, sign_x), (col_y, sign_y) = axes
+
+        #Video that the frames with vectors get saved to
+        writer = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), self.fps_annotated, (self.frame_width, self.frame_height))
+        #Skip force rows from before the video starts or with missing force values
+        df_aligned_and_scaled = df_aligned_and_scaled[df_aligned_and_scaled['FrameNumber'] >= 0]
+        df_aligned_and_scaled = df_aligned_and_scaled.dropna(subset=[c for c in df_aligned_and_scaled.columns if c.startswith(('FP1_', 'FP2_'))])
+        
         for index, row in df_aligned_and_scaled.iterrows():
         
             video.set(cv2.CAP_PROP_POS_FRAMES, index)

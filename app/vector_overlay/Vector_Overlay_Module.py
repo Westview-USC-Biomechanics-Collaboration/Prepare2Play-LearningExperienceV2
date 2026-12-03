@@ -19,6 +19,13 @@ class VectorOverlay:
     frame_height = 0
     video_fps = 0
     
+    def __init__(self, video_path, plate_mapping):
+        self.plate_mapping = plate_mapping
+        video = cv2.VideoCapture(video_path)
+        self.frame_height = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        self.frame_width = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
+        video.release()
+          
     def matrix_transformation(self, pointx, pointy, force_plate):
         #Uses the plate mapping to turn the pressure point (meters) into screen pixels
         point_x_transformed, point_y_transformed = self.plate_mapping.ConvertPressurePointToScreenCoord([[pointx, pointy]], force_plate)[0]

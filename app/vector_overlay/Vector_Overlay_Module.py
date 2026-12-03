@@ -12,6 +12,19 @@ from scipy import signal
 from scipy.stats import cumfreq
 from scipy import ndimage, datasets
 
+#Which scaled force column (and sign) moves the arrow right (screen x) and down (screen y) in each view.
+#The plates report the force ON the plate with z pointing down and y along the plates, so the ground
+#reaction force we draw is the opposite: along the plates = -Fy, across = -Fx, up = +Fz.
+#Screen y points down, so up on screen is -Fz. Long checked on FBJ_MC_long04, the rest follow
+#the corner order in PlateMapping.CreateTransformationMatrix
+screen_axes = {
+    "long":  (('Fy', -1), ('Fz', -1)),
+    "top":   (('Fy', -1), ('Fx', +1)),
+    "side1": (('Fx', -1), ('Fz', -1)),
+    "side2": (('Fx', +1), ('Fz', -1)),
+}
+#Scaled Fz (pixels) below this means nobody is standing on the plate, about 1% of the biggest force
+min_load_px = 5
 
 class VectorOverlay:
     video = cv2.VideoCapture()

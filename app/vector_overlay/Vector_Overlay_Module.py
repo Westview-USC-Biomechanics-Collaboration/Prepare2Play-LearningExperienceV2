@@ -146,6 +146,12 @@ class LongViewVectorOverlay(VectorOverlay):
 
             cv2.arrowedLine(frame, (start_vector_z_fp1, start_vector_y_fp1), (end_vector_z_fp1, end_vector_y_fp1), (0, 255, 0), 2)
             cv2.arrowedLine(frame, (start_vector_z_fp2, start_vector_y_fp2), (end_vector_z_fp2, end_vector_y_fp2), (0, 0, 255), 2)
+            writer.write(frame)
+        writer.release()
+
+
+
+
 
 class ShortAViewVectorOverlay(VectorOverlay):
     
@@ -194,6 +200,8 @@ class ShortAViewVectorOverlay(VectorOverlay):
 
             cv2.arrowedLine(frame, (start_vector_z_fp1, start_vector_x_fp1), (end_vector_z_fp1, end_vector_x_fp1), (0, 255, 0), 2)
             cv2.arrowedLine(frame, (start_vector_z_fp2, start_vector_x_fp2), (end_vector_z_fp2, end_vector_x_fp2), (0, 0, 255), 2)
+            writer.write(frame)
+        writer.release()
 
 
 class ShortBViewVectorOverlay(VectorOverlay):  
@@ -242,6 +250,8 @@ class ShortBViewVectorOverlay(VectorOverlay):
 
             cv2.arrowedLine(frame, (start_vector_z_fp1, start_vector_x_fp1), (end_vector_z_fp1, end_vector_x_fp1), (0, 255, 0), 2)
             cv2.arrowedLine(frame, (start_vector_z_fp2, start_vector_x_fp2), (end_vector_z_fp2, end_vector_x_fp2), (0, 0, 255), 2)
+            writer.write(frame)
+        writer.release()
 
 
 
@@ -289,6 +299,8 @@ class TopViewVectorOverlay(VectorOverlay):
         
             cv2.arrowedLine(frame, (start_vector_x_fp1, start_vector_y_fp1), (end_vector_x_fp1, end_vector_y_fp1), (0, 255, 0), 2)
             cv2.arrowedLine(frame, (start_vector_x_fp2, start_vector_y_fp2), (end_vector_x_fp2, end_vector_y_fp2), (0, 0, 255), 2)
+            writer.write(frame)
+        writer.release()
 
 
 

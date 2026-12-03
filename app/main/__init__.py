@@ -36,11 +36,22 @@ def run(view: str, video_path: str, force_path: str, output_path: str = None,
         led_center = pick_led_center(video_path, view)
         if led_center is not None:
             _, df_frames, _, r = sync(view, parent_path, video_file, os.path.abspath(force_path), led_center)
-
+    
     plate_mapping = PlateMapping(video_path, view)
     df_scaled = ForceScaler(video_path).copy_and_scale_force_data(df_frames)
     video = cv2.VideoCapture(video_path)
-    VectorOverlay(video_path, plate_mapping).draw_vectors_on_video(df_scaled, video, view, output_path)
+    long_view = LongViewVectorOverlay()
+    top_view = TopViewVectorOverlay()
+    shortA_view = ShortAViewVectorOverlay()
+    shortB_view = ShortBViewVectorOverlay()
+    if view.lower() == "long" :
+      long_view(video_path, plate_mapping).draw_vectors_on_video(df_scaled, video, output_path)
+    if view.lower() == "top" :
+      top_view(video_path, plate_mapping).draw_vectors_on_video(df_scaled, video, output_path)
+    if view.lower() == "shortA" :
+      shortA_view(video_path, plate_mapping).draw_vectors_on_video(df_scaled, video, output_path)
+    elif view.lower() == "shortB" :
+      shortB_view(video_path, plate_mapping).draw_vectors_on_video(df_scaled, video, output_path)
     video.release()
     print(f"[{view}] vector overlay saved to {output_path}")
     return output_path

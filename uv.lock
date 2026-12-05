@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -713,6 +713,7 @@ dependencies = [
     { name = "loguru" },
     { name = "matplotlib" },
     { name = "mediapipe" },
+    { name = "numpy" },
     { name = "opencv-python" },
     { name = "pandas" },
     { name = "scipy" },
@@ -724,6 +725,7 @@ requires-dist = [
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "mediapipe", specifier = ">=1.0.1" },
+    { name = "numpy", specifier = ">=2.5.3" },
     { name = "opencv-python", specifier = ">=5.0.0.93" },
     { name = "pandas", specifier = ">=3.0.6" },
     { name = "scipy", specifier = ">=1.18.1" },

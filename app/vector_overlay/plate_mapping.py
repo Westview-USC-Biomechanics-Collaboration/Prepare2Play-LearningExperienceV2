@@ -15,14 +15,13 @@ class PlateMapping:
 
     # Frame cropping dimensions per view: (x crop, y crop, width, height)
     CROPS = {
-        "front": (400, 700, 1000, 300),
-        "top": (300, 100, 1500, 1500),
-        "side_a": (200, 200, 1700, 1800),
-        "side_b": (200, 200, 1700, 1800),
+        "Long": (400, 700, 1000, 300),
+        "Top": (300, 100, 1500, 1500),
+        "Side1": (200, 200, 1700, 1800),
+        "Side2": (200, 200, 1700, 1800),
     }
 
-    def __init__(self, video_path, video_view="front"):
-        # video_view is the "front", "side_a", "side_b", or "top", default is front view
+    def __init__(self, video_path, video_view="Long"):
         self.video_path = video_path
         self.video_view = video_view
         # These stay None if the forceplate can't be found
@@ -43,8 +42,13 @@ class PlateMapping:
         
         corners = np.zeros((4, 2), dtype=np.float32)
            
+        # Setting up frame cropping dimensions
         x_cutoff, y_cutoff, _, _ = self.CROPS[self.video_view]
-
+        
+        # Yellow ranges for forceplate detection
+        low_yellow = np.array([23, 50, 80])
+        high_yellow = np.array([50, 255, 255])
+        
         # Going through frames of first second of video
         frame_index = 0
         good_frames = 0
@@ -134,23 +138,21 @@ class PlateMapping:
         
         # Getting the Corners
         forceplate_on_screen = self.find_corners()
-        
-        # Can't create the matrix if the forceplate wasn't found
         if forceplate_on_screen is None:
-            return
-        
+            raise ValueError(f"Force plate corners not found in {self.video_path} ({view} view)")
+
         # Assuming side_a looks like (and side_b is 2 then 1)
         #     forceplate 1
         #
         #     forceplate 2
         
-        if view == "side_a":
+        if view == "Side1":
             # Order: BottomLeft, TopLeft, TopRight, BottomRight
             forceplate_real_life = np.float32([[-forceplate_x, -forceplate_y],
                                                 [-forceplate_x, forceplate_y],
                                                 [forceplate_x, forceplate_y],
                                                 [forceplate_x, -forceplate_y],])
-        elif view == "side_b":
+        elif view == "Side2":
             # Order: TopRight, BottomRight, BottomLeft, TopLeft
             forceplate_real_life = np.float32([[forceplate_x, forceplate_y],
                                                 [forceplate_x, -forceplate_y],
@@ -173,13 +175,14 @@ class PlateMapping:
         With which forceplate and the list of pressure_points, return a list of screen coordinates
         """
         
-        pressure_points = np.array(pressure_points, dtype=np.float32).reshape(-1, 1, 2)
-        
+        # pressure_points are the plate's own (Ax, Ay). The plates are mounted with their y axis
+        # along the long side, so world (x, y) in the diagram above is (Ay, Ax).
+        # Checked against foot positions in FBJ_MC_long04 (Long view)
+        pressure_points = np.array(pressure_points, dtype=np.float32).reshape(-1, 2)[:, ::-1]
+
         # **Look at diagram above to see which forceplate is forceplate 1 and 2
-        if force_plate == 1:
-            pressure_points += np.array([-0.451, 0])
-        else:
-            pressure_points += np.array([+0.451, 0])
+        offset = -0.451 if force_plate == 1 else 0.451
+        pressure_points = (pressure_points + [offset, 0]).astype(np.float32).reshape(-1, 1, 2)
             
         # Use transformation matrix to convert pressure points to screen pixel coords
         screen_pts = cv.perspectiveTransform(pressure_points, self.matrix)
@@ -191,8 +194,8 @@ class PlateMapping:
     
 # For debugging
 if __name__ == "__main__":
-    video_path = r"C:\Users\thelo\Downloads\Misc\testrun7.MP4"  # set to video path in laptop
-    detector = PlateMapping(video_path, "side_b")
+    video_path = r"C:\Users\thelo\Downloads\Misc\testrun1.MP4"  # set to video path in laptop
+    detector = PlateMapping(video_path, "Top")
     actual_corners = detector.corners
     test_points = [
         [0, 0]

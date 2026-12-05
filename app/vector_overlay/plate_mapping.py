@@ -8,17 +8,32 @@ import numpy as np
 from loguru import logger
 
 class PlateMapping:
+    # Tuning values for forceplate detection
+    LOW_YELLOW = np.array([23, 50, 80])
+    HIGH_YELLOW = np.array([50, 255, 255])
+    GAP_CLOSING_SIZE = 51  # Use odd numbers only
+
+    # Frame cropping dimensions per view: (x crop, y crop, width, height)
+    CROPS = {
+        "front": (400, 700, 1000, 300),
+        "top": (300, 100, 1500, 1500),
+        "side_a": (200, 200, 1700, 1800),
+        "side_b": (200, 200, 1700, 1800),
+    }
+
     def __init__(self, video_path, video_view="front"):
         # video_view is the "front", "side_a", "side_b", or "top", default is front view
         self.video_path = video_path
         self.video_view = video_view
+        # These stay None if the forceplate can't be found
+        self.corners = None
+        self.matrix = None
         self.CreateTransformationMatrix()
-        
+
     def find_corners(self):
         """
         Analyzes video and returns the average corner placement of forceplates.
         """
-        view = self.video_view
         cap = cv.VideoCapture(self.video_path)
         
         if cap.get(cv.CAP_PROP_FRAME_COUNT) < 120:
@@ -28,21 +43,8 @@ class PlateMapping:
         
         corners = np.zeros((4, 2), dtype=np.float32)
            
-        # Setting up frame cropping dimensions
-        if view == "front":
-            x_cutoff = 400
-            y_cutoff = 700
-        if view == "top":
-            x_cutoff = 300
-            y_cutoff = 100
-        if view == "side_a" or view == "side_b":
-            x_cutoff = 0
-            y_cutoff = 0
-        
-        # Yellow ranges for forceplate detection
-        low_yellow = np.array([23, 50, 80])
-        high_yellow = np.array([50, 255, 255])
-        
+        x_cutoff, y_cutoff, _, _ = self.CROPS[self.video_view]
+
         # Going through frames of first second of video
         frame_index = 0
         good_frames = 0
@@ -53,24 +55,18 @@ class PlateMapping:
                 break
 
             # Cropping the frame (faster processing and removes noise)
-            if view == "front":
-                frame = frame[y_cutoff:, x_cutoff:]
-                frame = frame[:300, :1000]
-            if view == "top":
-                frame = frame[y_cutoff:, x_cutoff:]
-                frame = frame[:1500, :1500]
-            if view == "side_a" or view == "side_b":
-                frame = frame[y_cutoff:, x_cutoff:]
-                frame = frame[:10000, :10000]
+            x, y, width, height = self.CROPS[self.video_view]
+            frame = frame[y:y + height, x:x + width]
 
             # Filtering the frame to make border obvious:
             #  - Convert to HSV so we can filter yellows out
             #  - Close any gaps in the forceplate outline
             mask = cv.cvtColor(frame, cv.COLOR_BGR2HSV)
-            mask = cv.inRange(mask, low_yellow, high_yellow)
-            kernel = np.ones((10, 10), np.uint8)
+            mask = cv.inRange(mask, self.LOW_YELLOW, self.HIGH_YELLOW)
+            #    (round kernel, since a square one can't fill diagonal gaps at the corners)
+            kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (self.GAP_CLOSING_SIZE, self.GAP_CLOSING_SIZE))
             mask = cv.morphologyEx(mask, cv.MORPH_CLOSE, kernel)
-            
+
             # Finding the forceplate corners
             contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
             
@@ -139,6 +135,10 @@ class PlateMapping:
         # Getting the Corners
         forceplate_on_screen = self.find_corners()
         
+        # Can't create the matrix if the forceplate wasn't found
+        if forceplate_on_screen is None:
+            return
+        
         # Assuming side_a looks like (and side_b is 2 then 1)
         #     forceplate 1
         #
@@ -191,37 +191,51 @@ class PlateMapping:
     
 # For debugging
 if __name__ == "__main__":
-    video_path = r"C:\Users\thelo\Downloads\Misc\testrun1.MP4"  # set to video path in laptop
-    detector = PlateMapping(video_path, "top")
+    video_path = r"C:\Users\thelo\Downloads\Misc\testrun7.MP4"  # set to video path in laptop
+    detector = PlateMapping(video_path, "side_b")
     actual_corners = detector.corners
     test_points = [
         [0, 0]
     ]
-    predicted_corners = detector.ConvertPressurePointToScreenCoord(test_points, 2)
+    predicted_corners = None
+    if detector.matrix is not None:
+        predicted_corners = detector.ConvertPressurePointToScreenCoord(test_points, 2)
     
     
     
     ### ALL OF THIS CODE IS FOR DEBUGGING PURPOSES ONLY
     cap = cv.VideoCapture(video_path)
-    ret, mask = cap.read()
-    
-    mask = cv.cvtColor(mask, cv.COLOR_BGR2HSV)
-    low_yellow = np.array([23, 50, 80])
-    high_yellow = np.array([50, 255, 255])
-    mask = cv.inRange(mask, low_yellow, high_yellow)
-    mask_debug = mask
+    ret, frame = cap.read()
+    cap.release()
+    if not ret:
+        raise SystemExit(f"Can't read a frame from {video_path}, nothing to display")
+
+    # Same mask find_corners uses, placed back at its position in the full frame
+    mask = cv.cvtColor(frame, cv.COLOR_BGR2HSV)
+    mask = cv.inRange(mask, np.array([23, 50, 80]), np.array([50, 255, 255]))
+    #    (round kernel, since a square one can't fill diagonal gaps at the corners)
+    kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (51, 51))
+    mask = cv.morphologyEx(mask, cv.MORPH_CLOSE, kernel)
+    crop_x, crop_y, _, _ = detector.CROPS[detector.video_view]
+    mask_debug = np.zeros_like(frame)
     mask_debug = cv.cvtColor(mask, cv.COLOR_GRAY2BGR)
 
-    for cx, cy in predicted_corners:
-        cv.circle(mask_debug, (int(cx), int(cy)), 8, (255, 255, 0), -1)
-    for i, (x, y) in enumerate(actual_corners):
-        x, y = int(round(x)), int(round(y))
-        cv.circle(mask_debug, (x, y), 8, (0, 0, 255), -1)
+    if predicted_corners is not None:
+        for cx, cy in predicted_corners:
+            cv.circle(mask_debug, (int(cx), int(cy)), 8, (255, 255, 0), -1)
+    if actual_corners is not None:
+        for x, y in actual_corners:
+            x, y = int(round(x)), int(round(y))
+            cv.circle(mask_debug, (x, y), 8, (0, 0, 255), -1)
+    # Outline of the area being searched
+    cv.rectangle(mask_debug, (crop_x, crop_y), (crop_x + mask.shape[1] - 1, crop_y + mask.shape[0] - 1), (0, 255, 0), 2)
     cv.namedWindow("debug", cv.WINDOW_NORMAL)
     cv.resizeWindow("debug", 800, int(800 * mask_debug.shape[0] / mask_debug.shape[1]))
     cv.imshow("debug", mask_debug)
-    cv.waitKey(0)
-    cv.destroyWindow("debug")
+    # Wait for a key press or the window being closed (waitKey(0) hangs if closed with the X)
+    while cv.waitKey(100) == -1 and cv.getWindowProperty("debug", cv.WND_PROP_VISIBLE) >= 1:
+        pass
+    cv.destroyAllWindows()
     
     logger.info(f"actual: {actual_corners}")
     logger.info(f"predicted: {predicted_corners}")
